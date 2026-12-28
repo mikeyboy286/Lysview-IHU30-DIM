@@ -1,0 +1,19 @@
+name: DIM30 native bench tests
+on:
+  push:
+    branches: [ihu30-dim-dev]
+    paths:
+      - ihu30/dim30_native.c
+      - .github/workflows/dim30-native-bench.yml
+permissions:
+  contents: read
+jobs:
+  synthetic-stream:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - name: Compile isolated stream receiver
+        run: cc -std=c99 -Wall -Wextra -Werror -pedantic -fsanitize=address,undefined -DDIM30_TEST ihu30/dim30_native.c -o /tmp/dim30_test
+      - name: Run synthetic tests (no vehicle or firmware access)
+        run: /tmp/dim30_test
