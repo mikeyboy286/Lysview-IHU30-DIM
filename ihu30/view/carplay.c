@@ -291,15 +291,10 @@ static const u32 *our_size(void)                      /* as chosen, but a 3.0's 
   int as = picture_as;
   return our_sizes[unit && unit->dll ? no_plane || not_as >> as & 1 ? 0 : as == AS_FINE ? 3 : as : as];
 }
-static const u32 *sent_size(u32 rate)                  /* the one the connected iPhone was told, by its picture */
-{
-  const u32 *is_it = our_sizes[rate == 60];
-  for (int i = SIZES; i--; ) if (our_sizes[i][0] == (u32)stream_is.width && (our_sizes[i][5] == rate || is_it[0] != (u32)stream_is.width)) is_it = our_sizes[i];
-  return is_it;
-}
 
 /* The first iPhone after the unit's start is told the size in the settings, which is then noted down for all that follow. From then on the
- * settings only scale touches, so they have to be what the connected iPhone has. */
+ * settings only scale touches: dipo_ui_touch_event divides a finger's place, in points of the screen, by their width and height. So they have to be
+ * the size that the picture is shown in, also when the iPhone sends a finer one. */
 static int size_in(const u32 *v, int n)                /* 1: ours, 0: the unit's, -1: neither */
 {
   for (int i = 0; i < SIZES; i++) if (!memcmp(v, our_sizes[i], 4u * (u32)n)) return 1;      /* also as it was chosen before */
@@ -341,8 +336,8 @@ static int sizes(void)                                 /* does what the page has
     next = wish > 0;
   }
   int to = alone ? next : carplay_w != FULL_W ? has : carplay_h == FULL_H ? 1 : carplay_h == (int)unit_size[1] ? 0 : has;
-  /* a connected iPhone has the size it was told, whatever has been chosen since: its picture says which */
-  const u32 *fits = !to ? unit_size : alone ? our_size() : stream_is.width ? sent_size(has ? v[5] : (u32)graph30_rate) : has ? v : our_size();
+  /* once a connected iPhone's picture is there, the size is for touches alone. The rate stays, to be known by an app that is opened anew */
+  const u32 *fits = !to ? unit_size : alone ? our_size() : stream_is.width ? our_sizes[(has ? v[5] : (u32)graph30_rate) == 60] : has ? v : our_size();
   if (memcmp(v, fits, sizeof v) && !set_settings(fits)) return -1;
   return to ? next ? 2 : 3 : next ? 1 : 0;
 }

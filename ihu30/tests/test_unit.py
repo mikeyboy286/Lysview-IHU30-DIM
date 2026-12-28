@@ -503,7 +503,7 @@ class Car:
     UNIT, OURS = (748, 480, 134, 86, 8, 60), (748, 856, 134, 153, 8, 30)
     mem, lives, written, says, asked_menu, asked_phone, fingers, sent, lost = bytearray(HIGH), True, [], [], [], [], [], [], 0
     signalled, woken, locked, waits, todo, busy, slow = False, False, False, False, [], 0, 0
-    answers, plays, phone_sends, stream, size, touches = True, True, True, False, None, []
+    answers, plays, phone_sends, stream, size, touches, parts = True, True, True, False, None, [], []
     interface, event_set, player, played = 0, False, "none", 0      # player: "waits" for the ring's event, "reads", "failed", "none"
     shared = {"UI_FUNCDB_SHAREDINFO_MEMORY": SHARED, "UI_FUNCDB_QUEUE_FUNCTION_07": SHARED + 0x8000, "DIPOQUEUEMEM": SHARED + 0x20000}
     LISTED, QUEUE, DATA = SHARED + 4, SHARED + 0x8000, SHARED + 0x20000
@@ -696,6 +696,11 @@ class Car:
         c.signal()
         return 0
 
+    def tell_phone(down, x, y):
+        """dipo_ui_touch_event: the iPhone is told which part of the width and height in the settings that is, and nothing beyond them"""
+        w, h = picture_size()[:2]
+        if 0 <= x <= w and 0 <= y <= h: Car.touches.append((down, x, y)); Car.parts.append((x / w, y / h))
+
     def touch(finger, *points):
         """a finger as the touch thread sees it: ten milliseconds from point to point, the last one lets go"""
         c, t = Car, Car.THREAD
@@ -704,7 +709,7 @@ class Car:
             ax, ay, w, h = struct.unpack_from("<4I", c.mem, t + 0xF0)
             if not (ax <= x <= ax + w and ay <= y <= ay + h): x, y, down = ax, ay, 0
             if c.get(t + 0x100) == finger:
-                c.touches.append((down, x - ax, y - ay))
+                c.tell_phone(down, x - ax, y - ay)
                 if not down: c.put(t + 0x100, 0)
             else: end = c.get(t + 0x10C); c.put(end, finger, int(now) & 0xFFFF, down, x, y); c.put(t + 0x10C, end + 20)
         for i, (x, y) in enumerate(points): soon_done.append((now + 10 * i, lambda x=x, y=y, d=int(i < len(points) - 1): one(x, y, d)))
@@ -717,7 +722,7 @@ class Car:
         for at in range(c.get(t + 0x108), c.get(t + 0x10C), 20):
             f, when, down, x, y = struct.unpack_from("<5I", c.mem, at)
             if f == finger and when >= since:
-                c.touches.append((down, x - ax, y - ay))
+                c.tell_phone(down, x - ax, y - ay)
                 if not down: c.put(t + 0x100, 0)
         c.put(t + 0x10C, c.get(t + 0x108))
 
@@ -1124,6 +1129,7 @@ def fine():
     sharp = (1122, 1284, 134, 153, 8, 30); start(before=lambda: (Car.put(Car.CLIENT + 0x160, *sharp), Car.connect())); place(4); advance(900); press(2, 1)
     check("it is too large for the filters: the program decodes it", until(lambda: props["live"] == 2 and props["under"] == 0, 6000) and not Plane.opened and Car.size == sharp[:2], (props, Plane.opened, Car.size))
     check("the next one is told the size that they can show", until(lambda: told() == Car.OURS[:4], 2000), told()); advance(2000)
+    check("this one's touches arrive where the finger is", lands(), (Car.touches, Car.parts, picture_size()))
     Car.unplug(); advance(1500); Car.connect(); check("and then they do", until(lambda: props["live"] == 2 and props["under"] == 1, 8000) and len(Plane.opened) == 1, (props, Plane.opened))
 
 
@@ -1137,7 +1143,7 @@ def ask_for(as_, size, rate):
 def usual_again(size, rate, tries):
     """the unit's decoder has not taken what was asked for: only that is given up"""
     check("the program decodes it itself, in the same place", until(lambda: props["live"] == 2 and props["under"] == 0 and drawn.get("at") == place_of(10, 56, 748, 856), 60000) and len(Plane.opened) == tries, (props, drawn, Plane.opened))
-    check("the next iPhone gets the usual picture, and the touches stay right for this one", until(lambda: told() == Car.OURS[:4] and Car.get(Car.TOLD + 0x10) == 30 and picture_size() == size + (134, 153, 8, rate), 2000), (told(), picture_size()))
+    check("the next iPhone gets the usual picture, and the touches stay right for this one", until(lambda: told() == Car.OURS[:4] and Car.get(Car.TOLD + 0x10) == 30 and picture_size() == Car.OURS[:5] + (rate,), 2000) and lands(), (told(), picture_size(), Car.touches, Car.parts))
     place(3); advance(1500); place(4); check("this iPhone's is not tried again", until(lambda: props["live"] == 2, 9000) and props["under"] == 0 and len(Plane.opened) == tries, (props, Plane.opened))
     Car.unplug(); advance(1500); Car.connect(); check("the next one's comes from the unit's decoder", until(lambda: props["live"] == 2 and props["under"] == 1, 9000) and Car.size == (748, 856) and Car.rate == 30 and picture_size() == Car.OURS and len(Plane.opened) == tries + 1, (props, Car.size, picture_size(), Plane.opened))
 
@@ -1167,7 +1173,7 @@ def bothfail():
 
 def smooth():
     """a minute of 60 a second"""
-    ask_for(1, (748, 856), 60); check("it comes", until(lambda: props["live"] == 2, 6000), props); advance(60000); n = len(Decoder.given)
+    ask_for(1, (748, 856), 60); check("it comes", until(lambda: props["live"] == 2, 6000), props); check("touches arrive where the finger is", lands(), (Car.touches, Car.parts)); advance(60000); n = len(Decoder.given)
     check("every picture goes to the unit's decoder, in order, and none is lost", n > 3400 and Decoder.given == Car.sent[:n] and len(Car.sent) - n < 6 and Car.lost == 0 and Plane.rates == [60], (n, len(Car.sent), Car.lost, Plane.rates))
     Car.menu(0); advance(3000); check("the camera has the screen", Plane.place is None and not Car.stream, Plane.place); Car.menu(3); check("and CarPlay is back after it, at 60 as well", until(lambda: props["live"] == 2, 6000) and Plane.rates == [60, 60] and not Car.asked_menu, (props, Plane.rates))
 
@@ -1333,7 +1339,8 @@ def chosen():
     if HW: check("the unit's filters are given it, and show it over the same place", Plane.opened[-1] == (940, 1080, 0, 940, 748, 856) and Plane.place == (10, 56, 748, 856) and Plane.rates == [30, 30] and props["under"] == 1, (Plane.opened, Plane.place, Plane.rates, props))
     else: check("its picture is drawn smaller, over the same place", drawn["at"] == place_of(10, 56, 748, 856) and Decoder.ports[1][12:14] == [1136, 1296] and GPU.size[11][1] == 1284 and 1122 <= GPU.size[11][0] <= 1152, (drawn, Decoder.ports, GPU.size))
     check("and touches are taken there", struct.unpack_from("<4I", Car.mem, Car.INPUT + 0xC) == (10, 56, 748, 856))
-    press(20, 1); check("60 a second takes its place: never both", until(lambda: told() == Car.OURS[:4] and Car.get(Car.TOLD + 0x10) == 60, 2000) and kept() == "1" and props["chosen"] in (1, 2) and picture_size()[:2] == FINE, (told(), kept(), picture_size()))
+    check("and arrive where the finger is", lands(), (Car.touches, Car.parts, picture_size()))
+    press(20, 1); check("60 a second takes its place: never both", until(lambda: told() == Car.OURS[:4] and Car.get(Car.TOLD + 0x10) == 60, 2000) and kept() == "1" and props["chosen"] in (1, 2) and picture_size() == Car.OURS, (told(), kept(), picture_size()))
     press(20, 7); advance(300); check("what cannot be chosen changes nothing", props["chosen"] == 1 and kept() == "1", (props, kept()))
     press(2, 0); Car.unplug(); advance(1500); check("without an iPhone the settings follow", picture_size() == Car.OURS[:5] + (60,), picture_size())
     Car.connect(); advance(900); live(); advance(1500); check("the next one is asked for 60 a second", Car.size == (748, 856) and picture_size() == Car.OURS[:5] + (60,), (Car.size, picture_size()))
@@ -1464,6 +1471,11 @@ def tap(x=300, y=400, told=True):
     Car.touches.clear(); Car.touch(1, (x, y), (x, y)); advance(3)
     if told: press(3, 1)
     advance(700); return Car.touches == [(1, x - 10, y - 56), (0, x - 10, y - 56)]
+
+
+def lands(x=700, y=860):
+    """a tap near the lower right corner: is the iPhone told the same place of its picture, whatever that picture's size is"""
+    Car.parts.clear(); return tap(x, y) and Car.parts == [((x - 10) / 748, (y - 56) / 856)] * 2
 
 
 def clock():
