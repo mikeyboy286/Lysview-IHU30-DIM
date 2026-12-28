@@ -1,0 +1,86 @@
+name: Publish DriveView manual test catalog (validated build only)
+on:
+  push:
+    branches: [ihu30-dim-dev]
+    paths:
+      - '.github/workflows/publish-driveview-manual-test.yml'
+permissions:
+  contents: read
+jobs:
+  publish:
+    if: github.repository == 'mikeyboy286/Lysview-IHU30-DIM' && github.actor == 'mikeyboy286'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      actions: read
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - name: Download exact successful catalog-review artifact
+        uses: actions/download-artifact@v4
+        with:
+          name: DriveView-Homebrew-software-catalog-review
+          run-id: 52380606156
+          github-token: ${{ github.token }}
+          path: /tmp/driveview-candidate
+      - name: Verify and stage only the intended test package
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path, PurePosixPath
+          import json, hashlib, shutil, zipfile
+          src = Path('/tmp/driveview-candidate')
+          root = Path.cwd()
+          current = json.loads((root / 'spappstore.json').read_text(encoding='utf-8-sig'))
+          assert current.get('apps') == [], 'Existing catalog must be empty; do not overwrite another app.'
+          index = json.loads((src / 'spappstore.json').read_text(encoding='utf-8-sig'))
+          assert index.get('discoverable') is False
+          assert len(index['apps']) == 1
+          app = index['apps'][0]
+          assert int(str(app['id']), 0) == 0x4F49D130
+          assert app['version'] == '0.1.1-software-dev'
+          assert app['ihu'] == ['3.0']
+          assert 'No DIM map' in app['summary']
+          for key, base in (('url', 'packages'), ('icon', 'images')):
+              p = PurePosixPath(app[key])
+              assert len(p.parts) == 2 and p.parts[0] == base and '..' not in p.parts
+              assert p.suffix == ('.zip' if key == 'url' else '.png')
+              source = src.joinpath(*p.parts)
+              target = root.joinpath(*p.parts)
+              assert source.is_file() and not target.exists(), f'Unexpected file or overwrite: {target}'
+              if key == 'url':
+                  data = source.read_bytes()
+                  assert len(data) == app['size'] and hashlib.sha256(data).hexdigest() == app['sha256']
+                  with zipfile.ZipFile(source) as z:
+                      assert z.testzip() is None
+                      assert all(not x.lower().endswith('.vbf') for x in z.namelist())
+                      exe = z.read('DriveViewDIM.exe').lower()
+                      for s in ('AVCDECResEvent', 'CarPlayCore-decoder.open'):
+                          assert s.encode('ascii').lower() not in exe
+                          assert s.encode('utf-16-le').lower() not in exe
+              target.parent.mkdir(parents=True, exist_ok=True)
+              shutil.copyfile(source, target)
+          shutil.copyfile(src / 'spappstore.json', root / 'spappstore.json')
+          (root / 'DRIVEVIEW-TEST.md').write_text('''# DriveView IHU 3.0 — experimental manual test catalog
+
+No DIM/instrument-cluster map is implemented. This ZIP-only variant uses the existing CPU decoder and normal 30 fps stream, without the vehicle hardware video-plane backend. The CarPlay memory changes remain behind the original exact firmware checks and a deliberate CarPlay request.
+
+This is not a validated vehicle release. The official package and conflict checks passed, but the development PackageID is untested on a unit and the original PartNumber is retained; no VBF is provided. Another running CarPlay/Android Auto app may still contend for the car's own CarPlay state. Do not run them together. Use a bench, or a stationary vehicle only with a recovery plan, never while driving. Do not replace a working app you cannot recover.
+
+Source and GPL notices: [development branch](https://github.com/mikeyboy286/Lysview-IHU30-DIM/tree/ihu30-dim-dev). [Validated build](https://github.com/mikeyboy286/Lysview-IHU30-DIM/actions/runs/52380606156). Catalog discovery is deliberately disabled.
+''', encoding='utf-8')
+          print('Staged only one IHU 3.0 development ZIP and its generated index/icon.')
+          PY
+      - name: Verify the actual repository with the official tool
+        run: |
+          curl --fail --location --connect-timeout 10 --max-time 40 https://raw.githubusercontent.com/aaayd/SPAppstore-SampleRepo/7a0a69536862fc78cd48bfc67b16f4ae351c8cb8/repo-tool.py -o /tmp/repo-tool.py
+          python3 /tmp/repo-tool.py check . --offline
+      - name: Publish manual catalog on main (no other branch or release changes)
+        run: |
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add -- spappstore.json packages/ images/ DRIVEVIEW-TEST.md
+          git diff --cached --stat
+          git commit -m 'Publish manual DriveView IHU 3.0 software development catalog'
+          git push origin HEAD:main
