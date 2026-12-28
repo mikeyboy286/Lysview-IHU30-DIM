@@ -62,14 +62,7 @@ jobs:
               target.parent.mkdir(parents=True, exist_ok=True)
               shutil.copyfile(source, target)
           shutil.copyfile(src / 'spappstore.json', root / 'spappstore.json')
-          (root / 'DRIVEVIEW-TEST.md').write_text('''# DriveView IHU 3.0 — experimental manual test catalog
-
-No DIM/instrument-cluster map is implemented. This ZIP-only variant uses the existing CPU decoder and normal 30 fps stream, without the vehicle hardware video-plane backend. The CarPlay memory changes remain behind the original exact firmware checks and a deliberate CarPlay request.
-
-This is not a validated vehicle release. The official package and conflict checks passed, but the development PackageID is untested on a unit and the original PartNumber is retained; no VBF is provided. Another running CarPlay/Android Auto app may still contend for the car's own CarPlay state. Do not run them together. Use a bench, or a stationary vehicle only with a recovery plan, never while driving. Do not replace a working app you cannot recover.
-
-Source and GPL notices: [development branch](https://github.com/mikeyboy286/Lysview-IHU30-DIM/tree/ihu30-dim-dev). [Validated build](https://github.com/mikeyboy286/Lysview-IHU30-DIM/actions/runs/52380606156). Catalog discovery is deliberately disabled.
-''', encoding='utf-8')
+          (root / 'DRIVEVIEW-TEST.md').write_text("# DriveView IHU 3.0 — experimental manual test catalog\n\nNo DIM/instrument-cluster map is implemented. This ZIP-only variant uses the existing CPU decoder and normal 30 fps stream, without the vehicle hardware video-plane backend. The CarPlay memory changes remain behind the original exact firmware checks and a deliberate CarPlay request.\n\nThis is not a validated vehicle release. The official package and conflict checks passed, but the development PackageID is untested on a unit and the original PartNumber is retained; no VBF is provided. Another running CarPlay/Android Auto app may still contend for the car's own CarPlay state. Do not run them together. Use a bench, or a stationary vehicle only with a recovery plan, never while driving. Do not replace a working app you cannot recover.\n\nSource and GPL notices: [development branch](https://github.com/mikeyboy286/Lysview-IHU30-DIM/tree/ihu30-dim-dev). [Validated build](https://github.com/mikeyboy286/Lysview-IHU30-DIM/actions/runs/52380606156). Catalog discovery is deliberately disabled.\n", encoding='utf-8')
           print('Staged only one IHU 3.0 development ZIP and its generated index/icon.')
           PY
       - name: Verify the actual repository with the official tool
