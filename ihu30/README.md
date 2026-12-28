@@ -1,3 +1,29 @@
+# DriveView DIM (IHU 3.0) – development only
+
+Independent, noncommercial experimental derivative of Lysview by kaamo5 and
+Zephyre195. The original source and copyright notices are retained.
+
+**Not a release. The DIM map has not been implemented on the vehicle or validated.**
+Do not install this branch or launch it next to Lysview. The Homebrew catalog
+is deliberately empty while the native port is incomplete.
+
+Development identity:
+- App name: DriveView DIM
+- Candidate PackageID: 0x4F49D130 (private development; collision check required before release)
+- Executables: DriveViewDIM.exe and DriveViewWeb.exe
+- Data: the new package's own data directory, separate from 0x4F4900B9
+- USB export: driveview-dim (existing original Lysview still uses lysview)
+- Own browser shared-memory name and firewall namespace
+- Shared Volvo CarPlay state/decoder resources remain shared, including the
+  upstream decoder recovery marker. Never start the two apps together.
+
+The build is not validated with a native IHU 3.0 toolchain. The old part number
+is preserved until the Homebrew packaging requirements are checked. Do not
+publish an installable package before hardware validation, conflict checks and
+license review. Use the existing Lysview's log export for diagnosis.
+
+## Upstream documentation (historical, not installation instructions for DriveView DIM)
+
 # Lysview for the IHU 3.0
 
 CarPlay in full view on the older head unit, the **IHU 3.0**: 748 × 856 pixels instead of the car's own 748 × 480. Beside it a home screen with a
