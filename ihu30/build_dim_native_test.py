@@ -87,10 +87,15 @@ def main():
     PKG.mkdir(parents=True,exist_ok=True)
     # Native bench already bounds each decode. Add a process-local watchdog
     # as well, so even closing the parent UI cannot leave a hung child behind.
-    native.C=check.replace_once(native.C,'int ihu_main(void) {\n    dim30_rx rx;', '''static DWORD watchdog(void *unused) {
-    (void)unused; Sleep(12000); TerminateProcess(GetCurrentProcess(),9); return 0;
+    native.C=check.replace_once(native.C,'int ihu_main(void) {\n    dim30_rx rx;', '''typedef void (*bench_exit_fn)(DWORD);
+static bench_exit_fn bench_exit;
+static DWORD watchdog(void *unused) {
+    (void)unused; Sleep(12000); bench_exit(9); return 0;
 }
 int ihu_main(void) {
+    HANDLE core=LoadLibraryW(L"coredll.dll");
+    bench_exit=core?(bench_exit_fn)GetProcAddressW(core,L"ExitProcess"):0;
+    if (!bench_exit) return 10;
     DWORD id=0;
     HANDLE watch=CreateThread(0,0,watchdog,0,0,&id);
     if (!watch) return 10;
