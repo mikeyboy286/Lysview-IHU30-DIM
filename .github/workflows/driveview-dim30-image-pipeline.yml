@@ -1,0 +1,84 @@
+name: DriveView IHU 3.0 DIM image pipeline (bench only)
+on:
+  push:
+    branches: [ihu30-dim-dev]
+    paths:
+      - 'ihu30/dim30_*.c'
+      - 'ihu30/test_dim30_video.py'
+      - '.github/workflows/driveview-dim30-image-pipeline.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  image-pipeline:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Native memory-safe frame preparation and session tests
+        run: |
+          set -euxo pipefail
+          cc -std=c99 -Wall -Wextra -Werror -pedantic -fsanitize=address,undefined -fno-omit-frame-pointer -DDIM30_PIXELS_TEST ihu30/dim30_pixels.c -o /tmp/dim30_pixels
+          /tmp/dim30_pixels
+          cc -std=c99 -Wall -Wextra -Werror -pedantic -fsanitize=address,undefined -fno-omit-frame-pointer -DDIM30_CONTROLLER_TEST ihu30/dim30_controller.c -o /tmp/dim30_controller
+          /tmp/dim30_controller
+      - name: Obtain FFmpeg when not already installed
+        run: |
+          set -euxo pipefail
+          if ! command -v ffmpeg; then
+            python -m pip install imageio-ffmpeg==0.6.0
+            mkdir -p /tmp/dim30-tools
+            ln -s "$(python -c 'import imageio_ffmpeg; print(imageio_ffmpeg.get_ffmpeg_exe())')" /tmp/dim30-tools/ffmpeg
+            echo /tmp/dim30-tools >> "$GITHUB_PATH"
+          fi
+      - name: Real H.264 framing and decoded-pixel equality
+        run: |
+          ffmpeg -version
+          python ihu30/test_dim30_video.py
+      - name: Decoded H.264 into actual 640x480 output buffer
+        run: |
+          set -euxo pipefail
+          cc -std=c99 -Wall -Wextra -Werror -pedantic -fPIC -shared ihu30/dim30_pixels.c -o /tmp/libdim30_pixels.so
+          PYTHONPATH=ihu30 python - <<'PY'
+          import ctypes as C
+          import hashlib
+          import tempfile
+          from pathlib import Path
+          from test_dim30_video import generate, records, native_roundtrip, decode, W, H, FRAMES
+          assert (W,H)==(640,384)
+          original=generate()
+          cfg,pictures=records(original)
+          with tempfile.TemporaryDirectory() as d:
+              restored=native_roundtrip(cfg,pictures,Path(d))
+          raw=decode(restored)
+          assert raw==decode(original)
+          plane_size=W*H
+          frame_size=plane_size*3//2
+          assert len(raw)==FRAMES*frame_size
+          class Plane(C.Structure):
+              _fields_=[('data', C.c_void_p),('length', C.c_size_t),('stride', C.c_size_t)]
+          lib=C.CDLL('/tmp/libdim30_pixels.so')
+          prepare=lib.dim30_prepare_frame
+          prepare.argtypes=[C.c_uint,C.c_uint,Plane,Plane,Plane,C.c_void_p,C.c_size_t]
+          prepare.restype=C.c_int
+          output=C.create_string_buffer(640*480*4)
+          blank_row=bytes((0,0,0,255))*640
+          hashes=set()
+          for i in range(FRAMES):
+              f=C.create_string_buffer(raw[i*frame_size:(i+1)*frame_size])
+              addr=C.addressof(f)
+              y=Plane(addr,plane_size,640)
+              u=Plane(addr+plane_size,plane_size//4,320)
+              v=Plane(addr+plane_size+plane_size//4,plane_size//4,320)
+              assert prepare(640,384,y,u,v,output,len(output))==1
+              rendered=output.raw
+              assert rendered[:48*2560]==blank_row*48
+              assert rendered[-48*2560:]==blank_row*48
+              assert rendered[48*2560:-48*2560] != blank_row*384
+              hashes.add(hashlib.sha256(rendered).hexdigest())
+          assert len(hashes)>1
+          print('PASS: real synthetic H.264 through native stream receiver, independent FFmpeg decode and 640x480 host surface; no vehicle access.')
+          PY
