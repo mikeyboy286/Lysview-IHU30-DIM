@@ -5,6 +5,7 @@ on:
     branches: [ihu30-dim-dev]
     paths:
       - '.github/workflows/publish-dim-native-test.yml'
+      - 'ihu30/build_dim_native_test.py'
 
 permissions:
   contents: write
