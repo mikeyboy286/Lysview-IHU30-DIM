@@ -88,7 +88,7 @@ def main():
     # Native bench already bounds each decode. Add a process-local watchdog
     # as well, so even closing the parent UI cannot leave a hung child behind.
     native.C=check.replace_once(native.C,'int ihu_main(void) {\n    dim30_rx rx;', '''static DWORD watchdog(void *unused) {
-    (void)unused; Sleep(12000); ExitProcess(9); return 0;
+    (void)unused; Sleep(12000); TerminateProcess(GetCurrentProcess(),9); return 0;
 }
 int ihu_main(void) {
     DWORD id=0;
