@@ -38,7 +38,7 @@ jobs:
           index['discoverable'] = False
           p.write_text(json.dumps(index, indent=2) + '\n')
           PY
-          python3 /tmp/repo-tool.py add build/catalog-review build/driveview-software/pkg --version 0.1.1-software-dev --author 'Mike (fork of kaamo5 and Zephyre195)' --summary 'Development only: IHU 3.0 software CarPlay at normal 30 fps. No DIM map. Do not run alongside another CarPlay app.' --ihu 3.0
+          python3 /tmp/repo-tool.py add build/catalog-review build/driveview-software/pkg --version 0.1.1-software-dev --author 'Mike (fork of kaamo5 and Zephyre195)' --summary 'Development only: IHU 3.0 software CarPlay at normal 30 fps. No DIM map. Do not run alongside another CarPlay app.' --ihu 3.0 --icon build/driveview-software/pkg/icon.png
           python3 /tmp/repo-tool.py check build/catalog-review
           python3 /tmp/repo-tool.py list build/catalog-review
       - name: Compare with the official catalog and original Lysview packages
