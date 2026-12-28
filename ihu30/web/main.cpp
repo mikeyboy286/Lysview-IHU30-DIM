@@ -500,7 +500,7 @@ static void static_metacall(QObject *o, QMetaObject::Call c, int id, void **a)
 extern "C" int ihu_main(void)
 {
   static wchar_t dir[300], path[340];
-  static char name[] = "Web.exe", *argv[] = { name, 0 };
+  static char name[] = "DriveViewWeb.exe", *argv[] = { name, 0 };
   static int argc = 1;
   HANDLE h = CreateFileMappingW(INVALID_HANDLE_VALUE, 0, PAGE_READWRITE, 0, sizeof(web_block), WEB_MAP);
   b = h ? (web_block *)MapViewOfFile(h, FILE_MAP_ALL_ACCESS, 0, 0, sizeof(web_block)) : 0;

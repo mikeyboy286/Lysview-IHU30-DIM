@@ -18,7 +18,7 @@ _Static_assert(sizeof(session) >= 48 && sizeof(sublayer) == 44, "as in fwpmtypes
 static const guid CONNECT_V4 = { 0xc38d57d1, 0x05a7, 0x4c33, { 0x90, 0x4f, 0x7f, 0xbc, 0xee, 0xe6, 0x0e, 0x82 } };
 static const guid PROTOCOL = { 0x3971ef2b, 0x623e, 0x4f9a, { 0x8c, 0xb1, 0x6e, 0x79, 0xb8, 0x06, 0xb9, 0xa7 } };
 static const guid REMOTE_PORT = { 0xc35a604d, 0xd22b, 0x4e1a, { 0x91, 0xb4, 0x68, 0xf6, 0x74, 0xee, 0x67, 0x4b } };
-static guid ours = { 0x7d1f0a3c, 0x46b2, 0x4f57, { 0x8e, 0x21, 0x9b, 0x0c, 0x5d, 0x3a, 0x00, 0xb9 } };
+static guid ours = { 0x87fa91d3, 0x85e2, 0x4cc0, { 0xa2, 0x6f, 0x37, 0x4a, 0x67, 0xd1, 0x30, 0x53 } };
 enum { DYNAMIC = 1, HARD = 8, PERMIT = 0x1002, TCP = 6, UDP = 17 };
 
 static HANDLE engine;
@@ -27,8 +27,8 @@ static HANDLE engine;
 int firewall_open(void)
 {
   static const u64 most = ~0ull;
-  static const session ses = { .name = L"Lysview", .text = L"", .flags = DYNAMIC };
-  static sublayer sub = { .name = L"Lysview", .text = L"", .weight = 0xFFFF };
+  static const session ses = { .name = L"DriveView DIM", .text = L"", .flags = DYNAMIC };
+  static sublayer sub = { .name = L"DriveView DIM", .text = L"", .weight = 0xFFFF };
   static const struct { u16 protocol, port; } rules[3] = { { TCP, 443 }, { TCP, 80 }, { UDP, 53 } };
   u32 now = GetTickCount();
   ours.b = (u16)now; ours.c = (u16)(now >> 16);      /* another one each time: the same twice is refused */
@@ -45,7 +45,7 @@ int firewall_open(void)
   for (int i = 0; i < 3; i++) {
     u64 id;
     condition both[2] = { { PROTOCOL, 0, { 1, (void *)(u32)rules[i].protocol } }, { REMOTE_PORT, 0, { 2, (void *)(u32)rules[i].port } } };
-    filter f = { .name = L"Lysview", .text = L"", .flags = HARD, .layer = CONNECT_V4, .sublayer = ours, .weight = { 4, &most }, .count = 2, .conditions = both, .action = PERMIT };
+    filter f = { .name = L"DriveView DIM", .text = L"", .flags = HARD, .layer = CONNECT_V4, .sublayer = ours, .weight = { 4, &most }, .count = 2, .conditions = both, .action = PERMIT };
     int bad = (int)add_filter(engine, &f, 0, &id);
     if (!e) e = bad;
   }
