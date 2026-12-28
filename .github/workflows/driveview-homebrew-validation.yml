@@ -22,10 +22,10 @@ jobs:
         run: |
           curl --fail --location --connect-timeout 10 --max-time 40 --retry 1 https://raw.githubusercontent.com/aaayd/SPAppstore-SampleRepo/7a0a69536862fc78cd48bfc67b16f4ae351c8cb8/repo-tool.py -o /tmp/repo-tool.py
           curl --fail --location --connect-timeout 10 --max-time 40 --retry 1 https://raw.githubusercontent.com/aaayd/SPAppstore-Repo/339ad6cd80bf20a3ae5769320addd94e41be1c61/tools/check-conflicts.py -o /tmp/check-conflicts.py
-      - name: Build IHU 3.0 binaries (DIM backend not linked)
+      - name: Build IHU 3.0 software-only binaries (DIM disabled)
         run: |
           timeout 90s python3 -m pip install --target /tmp/driveview-deps --disable-pip-version-check --timeout 12 --retries 1 ziglang pillow certifi
-          PYTHONPATH=/tmp/driveview-deps python3 build.py ihu30
+          PYTHONPATH=/tmp/driveview-deps python3 ihu30/build_software_only.py
       - name: Generate the candidate catalog with the official repo tool
         run: |
           mkdir -p build/catalog-review
@@ -38,7 +38,7 @@ jobs:
           index['discoverable'] = False
           p.write_text(json.dumps(index, indent=2) + '\n')
           PY
-          python3 /tmp/repo-tool.py add build/catalog-review build/ihu30/pkg --version 0.1.0-dev --author 'Mike (fork of kaamo5 and Zephyre195)' --summary 'Development only: IHU 3.0 CarPlay, without driver-display map. Not validated on a vehicle.' --ihu 3.0
+          python3 /tmp/repo-tool.py add build/catalog-review build/driveview-software/pkg --version 0.1.1-software-dev --author 'Mike (fork of kaamo5 and Zephyre195)' --summary 'Development only: IHU 3.0 software CarPlay at normal 30 fps. No DIM map. Do not run alongside another CarPlay app.' --ihu 3.0
           python3 /tmp/repo-tool.py check build/catalog-review
           python3 /tmp/repo-tool.py list build/catalog-review
       - name: Compare with the official catalog and original Lysview packages
@@ -56,7 +56,7 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: DriveView-Homebrew-catalog-review
+          name: DriveView-Homebrew-software-catalog-review
           path: build/catalog-review/
           if-no-files-found: warn
           retention-days: 7
