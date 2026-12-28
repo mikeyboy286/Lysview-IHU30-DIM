@@ -211,7 +211,7 @@ def main():
         d.rounded_rectangle((17*q,22*q,67*q,57*q),radius=7*q,outline='#cce8eb',width=max(2,int(3*q)))
         d.line([(30*q,40*q),(39*q,49*q),(54*q,32*q)],fill='#54e4b6',width=max(3,int(5*q)))
         im.save(PKG/(name+'.png'))
-    conf={'PackageID':'0x4F49D131','PartNumber':'49000185AA','ApplicationName':'DriveView DIM Check','ViewProcess':'DriveDimCheck.exe','Version':'1','VersionName':'0.1.0-check','Category':'3','MemoryKB':'10240','AudioPriority':'1','MaximizedTile':'1'}
+    conf={'PackageID':'0x4F49D131','PartNumber':'49009131AA','ApplicationName':'DriveView DIM Check','ViewProcess':'DriveDimCheck.exe','Version':'1','VersionName':'0.1.0-check','Category':'3','MemoryKB':'10240','AudioPriority':'1','MaximizedTile':'1'}
     manifest.write_manifest(conf,str(PKG/'ManifestFile.ini'))
     (PKG/'licenses').mkdir(exist_ok=True)
     shutil.copy(ROOT/'LICENSE',PKG/'licenses'/'GPL-2.0.txt')
