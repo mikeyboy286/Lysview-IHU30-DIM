@@ -1,0 +1,48 @@
+name: DIM30 native ARM decoder bench
+
+on:
+  push:
+    branches: [ihu30-dim-dev]
+    paths:
+      - 'ihu30/build_dim_native_bench.py'
+      - 'ihu30/dim30_native.c'
+      - 'ihu30/dim30_pixels.c'
+      - '.github/workflows/dim30-native-arm.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  native-bench:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: recursive
+      - name: Native stream and pixel contract host tests
+        run: |
+          cc -std=c99 -Wall -Wextra -Werror -DDIM30_TEST ihu30/dim30_native.c -o /tmp/dim30-rx
+          /tmp/dim30-rx
+          cc -std=c99 -Wall -Wextra -Werror -DDIM30_PIXELS_TEST ihu30/dim30_pixels.c -o /tmp/dim30-pixels
+          /tmp/dim30-pixels
+      - name: Install target compiler and fixture generator
+        run: |
+          python3 -m pip install --target /tmp/dim-native-deps ziglang
+          if ! command -v ffmpeg; then sudo apt-get update && sudo apt-get install -y ffmpeg; fi
+      - name: Cross compile actual IHU 3.0 software H.264 decoder
+        run: PYTHONPATH=/tmp/dim-native-deps python3 ihu30/build_dim_native_bench.py
+      - name: Preserve license and build provenance
+        run: |
+          cp LICENSE build/dim30-native-bench/LICENSE-GPL.txt
+          cp auto/third_party/ffmpeg/COPYING.LGPLv2.1 build/dim30-native-bench/LICENSE-FFmpeg.txt
+          printf 'Source commit: %s\n' "$GITHUB_SHA" >> build/dim30-native-bench/BUILD.txt
+          test ! -e build/dim30-native-bench/ManifestFile.ini
+      - uses: actions/upload-artifact@v4
+        with:
+          name: DIM30-native-ARM-bench-not-installable
+          path: |
+            build/dim30-native-bench/DimNativeBench.exe
+            build/dim30-native-bench/BUILD.txt
+            build/dim30-native-bench/LICENSE-*.txt
+          if-no-files-found: error
