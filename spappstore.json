@@ -33,6 +33,21 @@
         "3.0"
       ],
       "icon": "images/0x4F49D131.png"
+    },
+    {
+      "id": "0x4F49D132",
+      "name": "DriveView DIM Native Test",
+      "version": "0.1.0-bench",
+      "versionCode": 1,
+      "summary": "Experimental synthetic native ARM decoder test on centre display. No map and no DIM output. Test parked; close other CarPlay apps.",
+      "author": "Mike (fork of Lysview)",
+      "url": "packages/0x4F49D132-0.1.0-bench.zip",
+      "size": 363373,
+      "sha256": "ba339bc332f060efcdb96a526a85ca231274137e3eabfb9eead504d6498016d1",
+      "ihu": [
+        "3.0"
+      ],
+      "icon": "images/0x4F49D132.png"
     }
   ]
 }
