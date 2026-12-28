@@ -20,8 +20,11 @@ jobs:
           submodules: recursive
       - name: Build isolated native decoder test
         run: |
-          python3 -m pip install --target /tmp/dim-native-deps ziglang pillow
-          if ! command -v ffmpeg; then sudo apt-get update && sudo apt-get install -y ffmpeg; fi
+          python3 -m pip install --target /tmp/dim-native-deps ziglang pillow imageio-ffmpeg==0.6.0
+          mkdir -p /tmp/dim-native-bin
+          ln -s "$(PYTHONPATH=/tmp/dim-native-deps python3 -c 'import imageio_ffmpeg; print(imageio_ffmpeg.get_ffmpeg_exe())')" /tmp/dim-native-bin/ffmpeg
+          export PATH="/tmp/dim-native-bin:$PATH"
+          ffmpeg -version
           PYTHONPATH=/tmp/dim-native-deps python3 ihu30/build_dim_native_test.py
       - name: Verify standalone package identity and scope
         run: |
