@@ -113,7 +113,7 @@ def program30():
     decoder = objects("ff", tc.cc, base + "-w -ffunction-sections -fdata-sections -DHAVE_AV_CONFIG_H -mfpu=neon".split() + ["-I" + os.path.join(port, "libc"), "-I" + libc, "-I" + port, "-I" + ff,
                       "-include", os.path.join(port, "libc", "port.h")], decoder)
     exes = []
-    for exe, folder, libs, more, rest in ((CONF["ViewProcess"], view, "qt", [], decoder), ("Web.exe", web, "webqt", [os.path.join(view, "util.c"), os.path.join(view, "rt_div.c")], [])):
+    for exe, folder, libs, more, rest in ((CONF["ViewProcess"], view, "qt", [], decoder), ("DriveViewWeb.exe", web, "webqt", [os.path.join(view, "util.c"), os.path.join(view, "rt_div.c")], [])):
         tc.cxx_imports(libs, os.path.join(folder, "qt.imports"))
         name = os.path.basename(folder)
         c = objects(name, tc.cc, flags, sorted(glob.glob(folder + "/*.c")) + more)
@@ -153,7 +153,7 @@ def icon(side, share):
     """the app: art/icon.png, which is art/icon.svg as a browser draws it. share: how much of the canvas it takes"""
     inner = round(side * share)
     canvas = Image.new("RGBA", (side, side))
-    canvas.paste(Image.open(os.path.join(HERE if IHU30 else APP, "art", "icon.png")).convert("RGBA").resize((inner, inner), Image.LANCZOS), ((side - inner) // 2,) * 2)
+    canvas.paste(Image.open(os.path.join(APP, "art", "icon.png")).convert("RGBA").resize((inner, inner), Image.LANCZOS), ((side - inner) // 2,) * 2)
     return canvas
 
 
