@@ -1,0 +1,37 @@
+name: DriveView DIM Check (development only)
+
+on:
+  push:
+    branches: [ihu30-dim-dev]
+    paths:
+      - 'ihu30/build_dim_check.py'
+      - '.github/workflows/driveview-dim-check.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: recursive
+      - name: Install build dependencies
+        run: python3 -m pip install --target /tmp/dim-check-deps ziglang pillow
+      - name: Build isolated IHU 3.0 diagnostic
+        run: PYTHONPATH=/tmp/dim-check-deps python3 ihu30/build_dim_check.py
+      - name: Review packaged contents
+        run: |
+          find build/dim-check/pkg -type f -print
+          test -f build/dim-check/pkg/DriveDimCheck.exe
+          test -f build/dim-check/pkg/ManifestFile.ini
+          test "$(find build/dim-check/pkg -iname '*.exe' | wc -l)" -eq 1
+          test "$(find build/dim-check/pkg -iname '*.vbf' | wc -l)" -eq 0
+          echo 'Development artifact only: no deployment to the Homebrew catalog.'
+      - uses: actions/upload-artifact@v4
+        with:
+          name: DriveView-DIM-Check-development-only
+          path: build/dim-check/pkg
+          if-no-files-found: error
