@@ -1,0 +1,108 @@
+name: Publish standalone DIM native decoder test (manual catalog)
+
+on:
+  push:
+    branches: [ihu30-dim-dev]
+    paths:
+      - '.github/workflows/publish-dim-native-test.yml'
+
+permissions:
+  contents: write
+
+jobs:
+  publish:
+    if: github.repository == 'mikeyboy286/Lysview-IHU30-DIM'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: recursive
+      - name: Build isolated native decoder test
+        run: |
+          python3 -m pip install --target /tmp/dim-native-deps ziglang pillow
+          if ! command -v ffmpeg; then sudo apt-get update && sudo apt-get install -y ffmpeg; fi
+          PYTHONPATH=/tmp/dim-native-deps python3 ihu30/build_dim_native_test.py
+      - name: Verify standalone package identity and scope
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          p=Path('build/dim-native-test/pkg')
+          m=(p/'ManifestFile.ini').read_text(encoding='utf-16')
+          import re
+          def field(key):
+              return re.search(r'^'+key+r'\s*=\s*([^\r\n]+)',m,re.M).group(1).strip().strip('"')
+          assert field('PackageID')=='0x4F49D132'
+          assert field('PartNumber')=='49009132AA'
+          assert field('ViewProcessName')=='DriveDimNativeTest.exe'
+          assert field('ApplicationName')=='DriveView DIM Native Test'
+          assert not re.search(r'^ServiceProcessName',m,re.M)
+          assert {x.name for x in p.rglob('*.exe')}=={'DriveDimNativeTest.exe','DimNativeBench.exe'}
+          assert not list(p.rglob('*.vbf'))
+          assert 'No DIM output' in (p/'TEST.txt').read_text()
+          PY
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+          path: publish
+      - name: Prepare manual Homebrew entry
+        run: |
+          set -euo pipefail
+          cp publish/spappstore.json /tmp/dim-catalog-before.json
+          python3 - <<'PY'
+          import json,hashlib,pathlib
+          x=json.load(open('/tmp/dim-catalog-before.json'))
+          assert x['discoverable'] is False
+          assert all(a['id']!='0x4F49D132' for a in x['apps']), 'Test version already published; do not overwrite'
+          assert {a['id'] for a in x['apps']}=={'0x4F49D130','0x4F49D131'} and len(x['apps'])==2
+          for old in x['apps']:
+              p=pathlib.Path('publish')/old['url']
+              assert p.stat().st_size==old['size']
+              assert hashlib.sha256(p.read_bytes()).hexdigest()==old['sha256']
+          PY
+          curl --fail --silent --show-error --location 'https://raw.githubusercontent.com/aaayd/SPAppstore-SampleRepo/7a0a69536862fc78cd48bfc67b16f4ae351c8cb8/repo-tool.py' -o /tmp/repo-tool.py
+          python3 /tmp/repo-tool.py add publish build/dim-native-test/pkg --version 0.1.0-bench --author 'Mike (fork of Lysview)' --summary 'Experimental synthetic native ARM decoder test on centre display. No map and no DIM output. Test parked; close other CarPlay apps.' --ihu 3.0 --icon build/dim-native-test/pkg/icon.png
+          python3 /tmp/repo-tool.py check publish
+      - name: Validate new entry and preserve every existing app
+        run: |
+          python3 - <<'PY'
+          import json,hashlib,pathlib,zipfile,subprocess
+          root=pathlib.Path('publish')
+          before=json.load(open('/tmp/dim-catalog-before.json'))
+          after=json.loads((root/'spappstore.json').read_text())
+          assert {k:v for k,v in before.items() if k!='apps'}=={k:v for k,v in after.items() if k!='apps'}
+          assert after['discoverable'] is False
+          assert [a for a in after['apps'] if a['id']!='0x4F49D132']==before['apps']
+          new=[a for a in after['apps'] if a['id']=='0x4F49D132']
+          assert len(new)==1
+          app=new[0]
+          assert app['name']=='DriveView DIM Native Test' and app['ihu']==['3.0'] and app['version']=='0.1.0-bench'
+          assert app['url']=='packages/0x4F49D132-0.1.0-bench.zip'
+          assert app['icon']=='images/0x4F49D132.png'
+          assert 'No map' in app['summary']
+          for a in after['apps']:
+              payload=root/a['url']
+              assert payload.stat().st_size==a['size']
+              assert hashlib.sha256(payload.read_bytes()).hexdigest()==a['sha256']
+          with zipfile.ZipFile(root/app['url']) as z:
+              assert z.testzip() is None
+              names=z.namelist()
+              exes=[n for n in names if n.lower().endswith('.exe')]
+              assert set(exes)=={'DriveDimNativeTest.exe','DimNativeBench.exe'} and len(exes)==2
+              assert not any(n.lower().endswith('.vbf') for n in names)
+              for exe in exes:
+                  data=z.read(exe)
+                  for bad in ['ReadProcessMemory','WriteProcessMemory','VirtualAllocEx','DIPOQUEUEMEM','NPrimarySurface','NVideoSurface','WinInet','ws2.dll']:
+                      assert bad.encode() not in data and bad.encode('utf-16le') not in data,bad
+                  assert b'MZ'==data[:2]
+          status=subprocess.check_output(['git','-C',str(root),'status','--porcelain','--untracked-files=all'],text=True)
+          assert {line[3:] for line in status.splitlines()}=={'spappstore.json',app['url'],app['icon']}, status
+          print('PASS: isolated native decoder test; existing apps untouched; manual catalog only.')
+          PY
+      - name: Publish only new diagnostic files
+        run: |
+          git -C publish config user.name 'github-actions[bot]'
+          git -C publish config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git -C publish add spappstore.json packages/0x4F49D132-0.1.0-bench.zip images/0x4F49D132.png
+          git -C publish commit -m 'Add standalone native decoder test to manual Homebrew catalog'
+          git -C publish push origin HEAD:main
