@@ -11,12 +11,18 @@ permissions:
 jobs:
   synthetic-stream:
     runs-on: ubuntu-latest
-    timeout-minutes: 5
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
       - name: Compile isolated stream receiver
         run: cc -std=c99 -Wall -Wextra -Werror -pedantic -fsanitize=address,undefined -DDIM30_TEST ihu30/dim30_native.c -o /tmp/dim30_test
       - name: Run synthetic tests (no vehicle or firmware access)
         run: /tmp/dim30_test
+      - name: Install FFmpeg from runner package repository
+        run: |
+          if ! command -v ffmpeg >/dev/null; then
+            sudo apt-get update
+            sudo apt-get install -y --no-install-recommends ffmpeg
+          fi
       - name: Test full H.264 video roundtrip against FFmpeg
         run: python3 ihu30/test_dim30_video.py
