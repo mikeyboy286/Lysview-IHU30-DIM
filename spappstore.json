@@ -1,6 +1,23 @@
 {
   "format": 1,
-  "name": "DriveView DIM (development)",
+  "name": "DriveView IHU 3.0 development review",
   "discoverable": false,
-  "apps": []
+  "maintainer": "mikeyboy286",
+  "apps": [
+    {
+      "id": "0x4F49D130",
+      "name": "DriveView DIM",
+      "version": "0.1.1-software-dev",
+      "versionCode": 2,
+      "summary": "Development only: IHU 3.0 software CarPlay at normal 30 fps. No DIM map. Do not run alongside another CarPlay app.",
+      "author": "Mike (fork of kaamo5 and Zephyre195)",
+      "url": "packages/0x4F49D130-0.1.1-software-dev.zip",
+      "size": 630060,
+      "sha256": "319f40d276e065b6d7b58ae1b94075b547093b3ed650f7a2c051f0f67855decc",
+      "ihu": [
+        "3.0"
+      ],
+      "icon": "images/0x4F49D130.png"
+    }
+  ]
 }
