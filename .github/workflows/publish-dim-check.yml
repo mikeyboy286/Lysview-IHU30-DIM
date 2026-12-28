@@ -1,0 +1,107 @@
+name: Publish standalone DIM compatibility check (manual catalog)
+
+on:
+  push:
+    branches: [ihu30-dim-dev]
+    paths:
+      - '.github/workflows/publish-dim-check.yml'
+
+permissions:
+  contents: write
+
+jobs:
+  publish:
+    if: github.repository == 'mikeyboy286/Lysview-IHU30-DIM'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: recursive
+      - name: Build isolated read-only app
+        run: |
+          python3 -m pip install --target /tmp/dim-check-deps ziglang pillow
+          PYTHONPATH=/tmp/dim-check-deps python3 ihu30/build_dim_check.py
+      - name: Verify standalone package identity and scope
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          p=Path('build/dim-check/pkg')
+          m=(p/'ManifestFile.ini').read_text(encoding='utf-16')
+          import re
+          def field(key):
+              return re.search(r'^'+key+r'\s*=\s*([^\r\n]+)',m,re.M).group(1).strip().strip('"')
+          assert field('PackageID')=='0x4F49D131'
+          assert field('PartNumber')=='49009131AA'
+          assert field('ViewProcessName')=='DriveDimCheck.exe'
+          assert field('ApplicationName')=='DriveView DIM Check'
+          assert not re.search(r'^ServiceProcessName',m,re.M)
+          assert [x.name for x in p.rglob('*.exe')]==['DriveDimCheck.exe']
+          assert not list(p.rglob('*.vbf'))
+          assert 'No DIM map' in (p/'CHECK.txt').read_text()
+          PY
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+          path: publish
+      - name: Prepare manual Homebrew entry
+        run: |
+          set -euo pipefail
+          cp publish/spappstore.json /tmp/dim-catalog-before.json
+          python3 - <<'PY'
+          import json,hashlib,pathlib
+          x=json.load(open('/tmp/dim-catalog-before.json'))
+          assert x['discoverable'] is False
+          assert all(a['id']!='0x4F49D131' for a in x['apps']), 'Test version already published; do not overwrite'
+          existing=[a for a in x['apps'] if a['id']=='0x4F49D130']
+          assert len(existing)==1
+          old=existing[0]
+          p=pathlib.Path('publish')/old['url']
+          assert hashlib.sha256(p.read_bytes()).hexdigest()==old['sha256']
+          PY
+          curl --fail --silent --show-error --location 'https://raw.githubusercontent.com/aaayd/SPAppstore-SampleRepo/7a0a69536862fc78cd48bfc67b16f4ae351c8cb8/repo-tool.py' -o /tmp/repo-tool.py
+          python3 /tmp/repo-tool.py add publish build/dim-check/pkg --version 0.1.0-check --author 'Mike (fork of Lysview)' --summary 'Experimental read-only IHU 3.0 compatibility check on centre display. No map and no DIM output. Only test while parked.' --ihu 3.0 --icon build/dim-check/pkg/icon.png
+          python3 /tmp/repo-tool.py check publish
+      - name: Validate new entry and preserve every existing app
+        run: |
+          python3 - <<'PY'
+          import json,hashlib,pathlib,zipfile,subprocess
+          root=pathlib.Path('publish')
+          before=json.load(open('/tmp/dim-catalog-before.json'))
+          after=json.loads((root/'spappstore.json').read_text())
+          assert {k:v for k,v in before.items() if k!='apps'}=={k:v for k,v in after.items() if k!='apps'}
+          assert after['discoverable'] is False
+          assert [a for a in after['apps'] if a['id']!='0x4F49D131']==before['apps']
+          new=[a for a in after['apps'] if a['id']=='0x4F49D131']
+          assert len(new)==1
+          app=new[0]
+          assert app['name']=='DriveView DIM Check' and app['ihu']==['3.0'] and app['version']=='0.1.0-check'
+          assert app['url']=='packages/0x4F49D131-0.1.0-check.zip'
+          assert app['icon']=='images/0x4F49D131.png'
+          assert 'No map' in app['summary']
+          for a in after['apps']:
+              payload=root/a['url']
+              assert payload.stat().st_size==a['size']
+              assert hashlib.sha256(payload.read_bytes()).hexdigest()==a['sha256']
+          with zipfile.ZipFile(root/app['url']) as z:
+              assert z.testzip() is None
+              names=z.namelist()
+              exes=[n for n in names if n.lower().endswith('.exe')]
+              assert exes==['DriveDimCheck.exe']
+              assert not any(n.lower().endswith('.vbf') for n in names)
+              data=z.read(exes[0])
+              for bad in ['WriteProcessMemory','VirtualAllocEx','FlushInstructionCache','DIPOQUEUEMEM','AVCDECResEvent','NPrimarySurface','NVideoSurface','WinInet','ws2.dll']:
+                  assert bad.encode() not in data and bad.encode('utf-16le') not in data,bad
+              assert 'ReadProcessMemory'.encode('utf-16le') in data
+              assert b'MZ'==data[:2]
+          status=subprocess.check_output(['git','-C',str(root),'status','--porcelain','--untracked-files=all'],text=True)
+          assert {line[3:] for line in status.splitlines()}=={'spappstore.json',app['url'],app['icon']}, status
+          print('PASS: independent read-only diagnostic; original app untouched; manual catalog only.')
+          PY
+      - name: Publish only new diagnostic files
+        run: |
+          git -C publish config user.name 'github-actions[bot]'
+          git -C publish config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git -C publish add spappstore.json packages/0x4F49D131-0.1.0-check.zip images/0x4F49D131.png
+          git -C publish commit -m 'Add standalone read-only DIM compatibility test to manual Homebrew catalog'
+          git -C publish push origin HEAD:main
