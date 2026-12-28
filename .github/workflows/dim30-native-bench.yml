@@ -4,6 +4,7 @@ on:
     branches: [ihu30-dim-dev]
     paths:
       - ihu30/dim30_native.c
+      - ihu30/test_dim30_video.py
       - .github/workflows/dim30-native-bench.yml
 permissions:
   contents: read
@@ -17,3 +18,5 @@ jobs:
         run: cc -std=c99 -Wall -Wextra -Werror -pedantic -fsanitize=address,undefined -DDIM30_TEST ihu30/dim30_native.c -o /tmp/dim30_test
       - name: Run synthetic tests (no vehicle or firmware access)
         run: /tmp/dim30_test
+      - name: Test full H.264 video roundtrip against FFmpeg
+        run: python3 ihu30/test_dim30_video.py
