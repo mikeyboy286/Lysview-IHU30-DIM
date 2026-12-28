@@ -1,51 +1,6 @@
 {
   "format": 1,
-  "name": "Lysview",
-  "apps": [
-    {
-      "id": "0x000000B9",
-      "name": "Lysview",
-      "version": "2.1.0",
-      "versionCode": 14,
-      "summary": "CarPlay and Android Auto in full view, with a dashboard: the car, weather, fuel prices, browser. At your own risk.",
-      "author": "Zephyre195",
-      "url": "packages/0x000000B9-2.1.0.zip",
-      "size": 2044961,
-      "sha256": "eea9990a7907a5d21045cd482be184750c2b26734020f239f980b897743d6052",
-      "ihu": [
-        "3.2"
-      ],
-      "icon": "images/0x000000B9.png"
-    },
-    {
-      "id": "0x000000CE",
-      "name": "Lysview CarPlay",
-      "version": "1.0.0",
-      "versionCode": 1,
-      "summary": "CarPlay in full view and nothing else. Opens by itself with the iPhone. Not tried in a car yet: at your own risk. Install this or Lysview, not both.",
-      "author": "Zephyre195",
-      "url": "packages/0x000000CE-1.0.0.zip",
-      "size": 390597,
-      "sha256": "d3e9aa1daaaef9ebe60b311e7a7bf490e2c6ef06c29fe15d405b46295454953b",
-      "ihu": [
-        "3.2"
-      ],
-      "icon": "images/0x000000CE.png"
-    },
-    {
-      "id": "0x4F4900B9",
-      "name": "Lysview for IHU 3.0",
-      "version": "0.2.0-beta",
-      "versionCode": 2,
-      "summary": "For the IHU 3.0 only: CarPlay in full view on the car's own decoder, with a home screen and a browser. Beta, hardly tried in a car: try it parked. At your own risk.",
-      "author": "kaamo5, Zephyre195",
-      "url": "packages/0x4F4900B9-0.2.0-beta.zip",
-      "size": 641401,
-      "sha256": "34918720ebccb0a2b60c7e7a76afee2f84f6520f577aebc8611a35d2ebd3cf47",
-      "ihu": [
-        "3.0"
-      ],
-      "icon": "images/0x4F4900B9.png"
-    }
-  ]
+  "name": "DriveView DIM (development)",
+  "discoverable": false,
+  "apps": []
 }
