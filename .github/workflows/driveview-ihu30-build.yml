@@ -1,0 +1,75 @@
+name: DriveView IHU 3.0 - development build
+on:
+  push:
+    branches: [ihu30-dim-dev]
+    paths:
+      - '.github/workflows/driveview-ihu30-build.yml'
+      - 'build.py'
+      - 'ihu30/**'
+      - 'ihu/**'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  compile:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install build dependencies (bounded)
+        run: |
+          python3 --version
+          timeout 90s python3 -m pip install --target /tmp/driveview-deps --disable-pip-version-check --timeout 12 --retries 1 ziglang pillow certifi
+      - name: Compile IHU 3.0 only, with existing firmware checks
+        run: PYTHONPATH=/tmp/driveview-deps python3 build.py ihu30
+      - name: Verify package layout and executable architecture
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          import struct
+          import re
+          pkg = Path('build/ihu30/pkg')
+          manifest = (pkg / 'ManifestFile.ini').read_bytes().decode('utf-8-sig', errors='replace')
+          if '\x00' in manifest:
+              manifest = (pkg / 'ManifestFile.ini').read_bytes().decode('utf-16')
+          assert '0x4F49D130' in manifest, 'Unexpected package ID'
+          assert 'DriveViewDIM.exe' in manifest, 'Unexpected view process'
+          assert (pkg / 'qml').is_dir(), 'Missing QML files'
+          assert (pkg / 'icon.png').is_file(), 'Missing icon'
+          expected = {'DriveViewDIM.exe', 'DriveViewWeb.exe'}
+          actual = {f.name for f in pkg.glob('*.exe')}
+          assert actual == expected, f'Unexpected executables: {actual}'
+          for name in sorted(expected):
+              data = (pkg / name).read_bytes()
+              assert data[:2] == b'MZ', name
+              pe = struct.unpack_from('<I', data, 0x3c)[0]
+              assert data[pe:pe+4] == b'PE\x00\x00', name
+              machine = struct.unpack_from('<H', data, pe+4)[0]
+              assert machine in (0x1c0, 0x1c2, 0x1c4), f'{name}: machine {machine:#x}'
+              print(f'{name}: ARM PE ({machine:#06x}), {len(data)} bytes')
+          print('Development package layout verified; DIM bench code not in application target.')
+          print('Vehicle compatibility, PartNumber and shared-resource conflicts remain unverified.')
+          PY
+      - name: Assemble development artifact (not approved for installation)
+        run: |
+          mkdir -p build/driveview-review
+          python3 - <<'PY'
+          from pathlib import Path
+          from zipfile import ZipFile, ZIP_DEFLATED
+          pkg = Path('build/ihu30/pkg')
+          dest = Path('build/driveview-review')
+          with ZipFile(dest / 'DriveView-IHU30-development-unverified.zip', 'w', ZIP_DEFLATED) as z:
+              for f in sorted(pkg.rglob('*')):
+                  if f.is_file():
+                      z.write(f, f.relative_to(pkg))
+          with ZipFile(dest / 'DriveView-IHU30-development-unverified.zip') as z:
+              assert z.testzip() is None
+          (dest / 'READ-ME-FIRST.txt').write_text('DEVELOPMENT BUILD ONLY. Do not install on a vehicle. DIM backend is not implemented. Package PartNumber and shared CarPlay resources are not yet checked for coexistence with Lysview. No VBF firmware or live Homebrew catalog published.\n', encoding='utf-8')
+          PY
+          sha256sum build/driveview-review/*.zip
+      - uses: actions/upload-artifact@v4
+        with:
+          name: DriveView-IHU30-development-unverified
+          path: build/driveview-review/
+          if-no-files-found: error
+          retention-days: 7
