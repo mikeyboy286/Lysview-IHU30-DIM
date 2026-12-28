@@ -5,7 +5,7 @@
 #pragma once
 #include "util.h"
 
-#define WEB_MAP L"LysviewWeb"
+#define WEB_MAP L"DriveViewDIM.Web"
 enum { WEB_W = 748, WEB_MOST = 760, WEB_COMMANDS = 256, WEB_LINES = 64, WEB_LINE = 300 };
 enum { WEB_ENDED = -2, WEB_FAILED, WEB_OFF, WEB_STARTING, WEB_LOADING, WEB_READY };      /* FAILED: the page did not open; ENDED: the program is gone */
 enum {                                                 /* also what main.qml's command() sends */

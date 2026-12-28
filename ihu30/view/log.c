@@ -97,7 +97,7 @@ static void copy_path(const wchar_t *src, const wchar_t *dst, u32 *have)
   CloseHandle(in);
 }
 
-/* the owner's picture of the car: car.png or car.jpg in the stick's lysview folder is kept as data\car.png. Qt goes by what is in it, not by the name */
+/* the owner's picture of the car: car.png or car.jpg in the stick's driveview-dim folder is kept as data\car.png. Qt goes by what is in it, not by the name */
 volatile int car_photo;
 static u32 size_of(const wchar_t *path, u32 *points)   /* 0: not there. points: of a PNG, which Qt unpacks whole before it is made smaller; else 0 */
 {
@@ -123,7 +123,7 @@ static void take_photo(const wchar_t *stick)
   wchar_t from[360], to[300], part[300];
   wsprintfW(to, L"%scar.png", g_data); wsprintfW(part, L"%scar.new", g_data);
   for (int i = 0; i < 2; i++) {
-    wsprintfW(from, L"\\%s\\lysview\\%s", stick, names[i]);
+    wsprintfW(from, L"\\%s\\driveview-dim\\%s", stick, names[i]);
     u32 points, n = size_of(from, &points), have = 0;
     if (!n) continue;
     if (n == refused || n == size_of(to, 0)) return;   /* this one is here already */
@@ -137,7 +137,7 @@ static void take_photo(const wchar_t *stick)
   }
 }
 
-/* put the current log on any inserted stick that already has a \lysview folder (sticks mount as \UH..). The stick is often
+/* put the current log on any inserted stick that already has a \driveview-dim folder (sticks mount as \UH..). The stick is often
  * out while CarPlay runs; this runs on a timer, so a stick pushed in afterwards still gets the log. */
 void log_export(void)
 {
@@ -152,16 +152,16 @@ void log_export(void)
   if (h == INVALID_HANDLE_VALUE) return;
   do {
     if (!(e.dwFileAttributes & FILE_ATTRIBUTE_DIRECTORY)) continue;
-    wsprintfW(p, L"\\%s\\lysview", e.cFileName);
+    wsprintfW(p, L"\\%s\\driveview-dim", e.cFileName);
     if (GetFileAttributesW(p) == 0xFFFFFFFFu) continue;         /* not one of ours: leave it alone */
     take_photo(e.cFileName);
-    wsprintfW(p, L"\\%s\\lysview\\log.txt", e.cFileName);
+    wsprintfW(p, L"\\%s\\driveview-dim\\log.txt", e.cFileName);
     copy_path(file, p, &on_stick);
     for (int i = 1; i <= RUNS && run > i && !old_sent; i++) {    /* the runs before too: the iPhone and the stick can share one socket, so the run that matters is often over */
       wchar_t old[340];
       u32 none = 0;
       wsprintfW(old, L"%s\\view-%04d.log", g_out, run - i);
-      wsprintfW(p, L"\\%s\\lysview\\view.%d.log", e.cFileName, i);
+      wsprintfW(p, L"\\%s\\driveview-dim\\view.%d.log", e.cFileName, i);
       copy_path(old, p, &none);
     }
     old_sent = 1;

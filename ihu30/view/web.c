@@ -42,9 +42,9 @@ static void begin(void)
   last = me;
   STORE(b->owner, me);
   put(WEB_HEIGHT, height);
-  wsprintfW(path, L"%sapp\\Web.exe", g_base);
+  wsprintfW(path, L"%sapp\\DriveViewWeb.exe", g_base);
   wsprintfW(number, L"%d", me);
-  if (!CreateProcessW(path, number, 0, 0, 0, 0, 0, 0, 0, &p)) { LOGE("[web] Web.exe cannot be started, error %u", GetLastError()); b->owner = 0; web_state = WEB_ENDED; return; }
+  if (!CreateProcessW(path, number, 0, 0, 0, 0, 0, 0, 0, &p)) { LOGE("[web] DriveViewWeb.exe cannot be started, error %u", GetLastError()); b->owner = 0; web_state = WEB_ENDED; return; }
   CloseHandle(p.hThread);
   process = p.hProcess;
   b->state = web_state = WEB_STARTING;

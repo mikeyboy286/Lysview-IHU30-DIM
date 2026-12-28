@@ -22,7 +22,7 @@ extern "C" int ihu_main(void)
   wchar_t dir[260], path[320], qdir[300];
   int n = (int)GetModuleFileNameW(0, dir, 260);
   while (n > 0 && dir[n - 1] != L'\\') n--;
-  dir[n] = 0;                                              /* ...0x000000B9/app/ */
+  dir[n] = 0;                                              /* ...0x4F49D130/app/ */
   int b = n - 1;
   while (b > 0 && dir[b - 1] != L'\\') b--;
   for (int i = 0; i < b; i++) g_base[i] = dir[i];
@@ -32,7 +32,7 @@ extern "C" int ihu_main(void)
   g_data = data;
   log_start();
   args_get(&args);
-  LOG("[view] Lysview " APP_VERSION " in %S, %d arguments: %S; ihu_main at %x", dir, args.argc - 1, ihu_cmdline ? ihu_cmdline : L"(none)", (unsigned)ihu_main);
+  LOG("[view] DriveView DIM " APP_VERSION " in %S, %d arguments: %S; ihu_main at %x", dir, args.argc - 1, ihu_cmdline ? ihu_cmdline : L"(none)", (unsigned)ihu_main);
   log_run();
 
   wsprintfW(qdir, L"%sqml", dir);

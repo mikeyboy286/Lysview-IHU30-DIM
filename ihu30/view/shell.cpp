@@ -70,7 +70,7 @@ static void describe(QIVIBuiltInSystemUI *ui, bool collapsed)
 {
   void *text[3];
   if (!register_app) return;
-  put_text(&text[0], collapsed ? L"Lysview" : L"");
+  put_text(&text[0], collapsed ? L"DriveView DIM" : L"");
   put_text(&text[1], L"");
   put_text(&text[2], collapsed ? tile_picture : L"");
   register_app(ui, &text[0], &text[1], &text[2], 0, 0, 0, 0, 0);

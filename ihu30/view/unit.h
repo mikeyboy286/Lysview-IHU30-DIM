@@ -12,7 +12,7 @@ void log_start(void);                                  /* data\out\view-NNNN.log
 void log_run(void);                                    /* the thread that writes it */
 void log_sync(void);                                   /* waits until everything is on the disk: before a step that may end badly */
 extern volatile int car_photo;                         /* goes up when there is a new data\\car.png, the owner's picture of the car */
-void log_export(void);                                 /* copy the log to \UH*\lysview\log.txt on any stick that has a lysview folder */
+void log_export(void);                                 /* copy the log to \UH*\driveview-dim\log.txt on any stick that has a driveview-dim folder */
 void log_line(int level, const char *f, ...);          /* from any thread, never waits for the disk */
 #define LOGE(...) log_line(LOG_ERROR, __VA_ARGS__)
 #define LOG(...) log_line(LOG_INFO, __VA_ARGS__)
