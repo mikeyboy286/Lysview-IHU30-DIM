@@ -18,6 +18,21 @@
         "3.0"
       ],
       "icon": "images/0x4F49D130.png"
+    },
+    {
+      "id": "0x4F49D131",
+      "name": "DriveView DIM Check",
+      "version": "0.1.0-check",
+      "versionCode": 1,
+      "summary": "Experimental read-only IHU 3.0 compatibility check on centre display. No map and no DIM output. Only test while parked.",
+      "author": "Mike (fork of Lysview)",
+      "url": "packages/0x4F49D131-0.1.0-check.zip",
+      "size": 26328,
+      "sha256": "28ff0c3a119125bb1167450bc42ddeb2e5e711dea1740a0f227b48ebf62b6940",
+      "ihu": [
+        "3.0"
+      ],
+      "icon": "images/0x4F49D131.png"
     }
   ]
 }
