@@ -66,6 +66,24 @@ int graph30_end(void) {return 1;}
   return our_sizes[unit && unit->dll ? no_plane || not_as >> as & 1 ? 0 : as == AS_FINE ? 3 : as : as];''',
                  '  return our_sizes[0]; /* normal 30 fps mode only */')
     replace_once(cp, 'carplay_choice = ready && unit->dll;', 'carplay_choice = 0;')
+    # The app may be restored by the car automatically. Until a deliberate
+    # CarPlay tile/size request, only read status and firmware identification.
+    # The worker applies the existing crash-marker logic on the first request.
+    replace_once(cp, 'static volatile int wanted, full, new_size, presses, ending;',
+                 'static volatile int wanted, full, new_size, presses, ending;\nstatic volatile int driveview_requested, driveview_activated;')
+    replace_once(cp, 'int size = refused ? 0 : sizes();',
+                 'int size = refused || !driveview_activated ? 0 : sizes();')
+    replace_once(cp, 'if (ready) put_back();', 'if (ready && driveview_activated) put_back();')
+    replace_once(cp, '    int go = wanted && full;',
+                 '    if (ready && driveview_requested && !driveview_activated) { driveview_requested = 0; driveview_activated = 1; first_size(); }\n    int go = wanted && full;')
+    replace_once(cp, 'if (!opened && carplay_link == LINK_PHONE)',
+                 'if (driveview_activated && !opened && carplay_link == LINK_PHONE)')
+    replace_once(cp, 'lock_init(&placing); first_size(); thread_start("carplay", worker',
+                 'lock_init(&placing); thread_start("carplay", worker')
+    replace_once(cp, 'void carplay_resize(void) { new_size = 1; }',
+                 'void carplay_resize(void) { if (driveview_activated) new_size = 1; else driveview_requested = 1; }')
+    replace_once(cp, 'void carplay_show(int on) { if (on && carplay_live < 0) carplay_live = LIVE_NO; wanted = on; }',
+                 'void carplay_show(int on) { if (on && carplay_live < 0) carplay_live = LIVE_NO; if (!driveview_activated) driveview_requested = on; wanted = on; }')
     # Force the existing CPU decoder. Remove the hardware status-only probe;
     # it is unnecessary in a build that cannot use the hardware decoder.
     replace_once(video, 'static int soft;', 'static const int soft = 1;')
